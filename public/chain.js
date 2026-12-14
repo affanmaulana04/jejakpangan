@@ -2,8 +2,8 @@
 // Contract and public addresses supplied for this JejakPangan deployment.
 const JP_CONFIG = {
   chainId: '0xaa36a7',
-  address: '0xD5CDF8410f8b954E997EC2C165Ee7ed114145dF7',
-  deploymentBlock: 12321102,
+  address: '',
+  deploymentBlock: 0,
   wallets: {
     Org1MSP: '0x8ce6DD260e6C5908b9F48dFe6Eab47B0013Fe14E',
     Org2MSP: '0x1ebC51C7CF09bf59605b93bAd08f1712cfae676a',
@@ -12,7 +12,7 @@ const JP_CONFIG = {
   }
 };
 let JP_SAVED_DEPLOYMENT = null;
-try { JP_SAVED_DEPLOYMENT = JSON.parse(localStorage.getItem('jp:quorum-deployment') || 'null'); } catch {}
+try { JP_SAVED_DEPLOYMENT = JSON.parse(localStorage.getItem('jp:pre-retail-deployment:v3') || 'null'); } catch {}
 if (JP_SAVED_DEPLOYMENT && ethers.isAddress(JP_SAVED_DEPLOYMENT.address) && Number.isSafeInteger(JP_SAVED_DEPLOYMENT.block) && JP_SAVED_DEPLOYMENT.block > 0) {
   JP_CONFIG.address = ethers.getAddress(JP_SAVED_DEPLOYMENT.address.toLowerCase());
   JP_CONFIG.deploymentBlock = JP_SAVED_DEPLOYMENT.block;
@@ -54,6 +54,8 @@ const JP = {
     this.wallet = wallet;
     const accounts = await wallet.request({method: request ? 'eth_requestAccounts' : 'eth_accounts'});
     if (!accounts.length) return false;
+    this.availableAccounts = accounts.map(a => ethers.getAddress(a));
+    if (!ethers.isAddress(JP_CONFIG.address) || JP_CONFIG.address === ethers.ZeroAddress) throw new Error('Kontrak validasi akhir belum dipasang. Buka Komite > Konfigurasi dan masukkan deployment JejakPanganFinalValidation.');
     let chain = await wallet.request({method: 'eth_chainId'});
     if (chain !== JP_CONFIG.chainId) {
       if (!request) throw new Error('Pilih jaringan Sepolia di MetaMask, lalu klik Connect MetaMask.');
@@ -71,10 +73,10 @@ const JP = {
     const code = await provider.getCode(JP_CONFIG.address.toLowerCase());
     if (code === '0x') throw new Error('Contract tidak ditemukan pada jaringan ini.');
     let quorum = false, committee = [];
-    try { quorum = (await contract.quorumVersion()) === 'JP-QUORUM-1'; } catch (error) {
-      if (JP_SAVED_DEPLOYMENT) throw new Error('Alamat belum terbukti sebagai kontrak JejakPangan Quorum. Periksa Sepolia dan alamat deployment.');
+    try { quorum = (await contract.quorumVersion()) === 'JP-PRE-RETAIL-3'; } catch (error) {
+      if (JP_SAVED_DEPLOYMENT) throw new Error('Kontrak tidak sesuai versi validasi akhir. Periksa deployment baru di Sepolia.');
     }
-    if(JP_SAVED_DEPLOYMENT&&!quorum)throw new Error('Kontrak yang disimpan tidak mendukung quorum.');
+    if(!quorum)throw new Error('Kontrak ini masih memakai aturan lama. Gunakan deployment JejakPanganFinalValidation versi JP-PRE-RETAIL-3.');
     if (quorum) {
       committee = [...await contract.getValidators()].map(a=>ethers.getAddress(a));
       if(committee.length!==7 || new Set(committee.map(a=>a.toLowerCase())).size!==7)throw new Error('Komite kontrak tidak valid.');
@@ -171,19 +173,21 @@ const JP = {
           location: p.location, occurredAt: new Date(Number(p.occurredAt) * 1000).toISOString()
         }
       });
+      const [review, votes, accepted, historyHash] = await Promise.all([
+        contract.getFinalReview(id, at), contract.getFinalVotes(id, at),
+        contract.getAcceptedTransfers(id, at), contract.getHistoryHash(id, at)
+      ]);
+      const current = out.batches[out.batches.length - 1];
+      current.historyHash = historyHash;
+      current.acceptedTransfers = [...accepted].map(t => ({proposalId:t.proposalId.toString(),from:t.from,to:t.to,
+        quantityKg:Number(t.quantityKg),condition:Number(t.condition)===0?'GOOD':'DAMAGED',evidenceHash:t.evidenceHash,
+        location:t.location,occurredAt:Number(t.occurredAt),acceptedAt:Number(t.acceptedAt)}));
+      current.finalReview = {exists:review.exists,historyHash:review.historyHash,batchVersion:Number(review.batchVersion),
+        proposalId:review.proposalId.toString(),inspectedAt:Number(review.inspectedAt),proposalId:review.proposalId.toString(),inspectedAt:Number(review.inspectedAt),approvals:Number(review.approvals),rejections:Number(review.rejections),decision:Number(review.decision),votes:[...votes].map(Number)};
     }
     out.quorum = this.quorum;
     out.committee = this.committee.slice();
-    out.reviews = [];
-    if(this.quorum) {
-      const end = Number(await contract.nextProposalId(at));
-      for(let i=1;i<end;i++) {
-        const [r,v] = await Promise.all([contract.getReview(i,at),contract.getVotes(i,at)]);
-        out.reviews.push({id:String(i),batchId:r.batchId,from:r.from,to:r.to,evidenceHash:r.evidenceHash,
-          quantityKg:Number(r.quantityKg),condition:Number(r.condition)===0?'GOOD':'DAMAGED',location:r.location,
-          occurredAt:new Date(Number(r.occurredAt)*1000).toISOString(),approvals:Number(r.approvals),rejections:Number(r.rejections),decision:Number(r.decision),votes:[...v].map(Number)});
-      }
-    }
+    out.reviews = out.batches.filter(b=>b.finalReview.exists).map(b=>({id:b.id,batchId:b.id,...b.finalReview}));
     // Bounded log requests avoid RPC limits; errors never become invented history.
     const logs = [];
     for (let from = JP_CONFIG.deploymentBlock; from <= latest;) {
@@ -201,7 +205,7 @@ const JP = {
     }
     logs.sort((a,b) => a.blockNumber - b.blockNumber || a.index - b.index);
     const versions = new Map(), blockTimes = new Map();
-    const types = {BatchRegistered: 'REGISTERED', TransferProposed: 'PROPOSED', TransferAccepted: 'ACCEPTED', TransferDisputed: 'DISPUTED', TransferCancelled: 'CANCELLED', VoteCast:'VOTED', QuorumApproved:'VALIDATED', TransferRejected:'REJECTED'};
+    const types = {BatchRegistered: 'REGISTERED', TransferProposed: 'PROPOSED', TransferAccepted: 'ACCEPTED', TransferDisputed: 'DISPUTED', TransferCancelled: 'CANCELLED', FinalReviewOpened:'FINAL_PENDING', FinalVoteCast:'VOTED', FinalBatchVerified:'VALIDATED', FinalBatchRejected:'REJECTED'};
     for (const log of logs) {
       const decoded = contract.interface.parseLog(log);
       if (!decoded || !types[decoded.name]) continue;
@@ -216,7 +220,7 @@ const JP = {
         actor: await orgOf(actor), actorAddress: actor, txId: log.transactionHash,
         blockNumber: log.blockNumber, logIndex: log.index,
         submittedAt: new Date(Number(timestamp) * 1000).toISOString(),
-        details: {evidenceHash: a.evidenceHash || '', location: a.location || '',
+        details: {historyHash: a.historyHash || '', evidenceHash: a.evidenceHash || '', location: a.location || '',
           reason: a.reason === undefined ? '' : typeof a.reason === 'string' ? a.reason : ['DAMAGED','QTY_MISMATCH','EVIDENCE_MISMATCH'][Number(a.reason)],
           proposalId: a.proposalId?.toString() || ''}
       });
@@ -232,7 +236,7 @@ const JP = {
     const provider = this.provider, contract = this.contract, account = this.account;
     this.pending = true;
     let tx, receipt;
-    const measurement = {chainId:11155111,contract:JP_CONFIG.address,action:args.action,batchId:args.id,wallet:account,status:'PREPARING',txHash:'',blockNumber:null,gasUsed:null,gasPriceWei:null,feeEth:null,evidenceHash:args.evidenceHash||'',evidenceFile:args.evidenceFile||'',approvalRequestedAt:null,submittedAt:null,receiptObservedAt:null,observedConfirmationMs:null,error:''};
+    const measurement = {chainId:11155111,contract:JP_CONFIG.address,action:args.action,batchId:args.id,wallet:account,status:'PREPARING',txHash:'',blockNumber:null,gasUsed:null,gasPriceWei:null,feeEth:null,evidenceHash:args.evidenceHash||'',historyHash:args.historyHash||'',evidenceFile:args.evidenceFile||'',approvalRequestedAt:null,submittedAt:null,receiptObservedAt:null,observedConfirmationMs:null,error:''};
     let submissionClock = null;
     const saveMeasurement = () => { if (typeof JPMetrics !== 'undefined') JPMetrics.add(measurement); };
     try {
@@ -255,9 +259,9 @@ const JP = {
       if (args.action === 'register') {
         name = 'registerBatch';
         params = [args.id, args.product, args.quantity, args.origin, seconds(args.harvestedAt), evidenceHash()];
-      } else if (args.action === 'vote') {
+      } else if (args.action === 'finalVote') {
         if(!this.quorum)throw new Error('QUORUM_CONTRACT_REQUIRED');
-        name='voteTransfer';params=[args.proposalId,args.approve,args.evidenceHash||ethers.ZeroHash,args.reason||''];
+        name='voteFinalBatch';params=[args.id,args.approve,args.historyHash||ethers.ZeroHash,args.reason||''];
       } else {
         const [b, p] = await Promise.all([contract.getBatch(args.id), contract.getPendingTransfer(args.id)]);
         if (args.action === 'propose') {
@@ -269,8 +273,8 @@ const JP = {
         } else {
           if (!p.active) throw new Error('TRANSFER_NOT_PENDING');
           if (String(args.proposalId) !== p.proposalId.toString()) throw new Error('PROPOSAL_ID_MISMATCH');
-          if (args.action === 'accept') {
-            name = 'acceptTransfer';
+          if (args.action === 'accept' || args.action === 'inspect') {
+            name = args.action === 'inspect' ? 'inspectRetailDelivery' : 'acceptTransfer';
             params = [args.id, args.proposalId, args.evidenceHash, condition(args.condition), args.quantityKg];
           } else if (args.action === 'dispute') {
             name = 'disputeTransfer';
@@ -307,7 +311,7 @@ const JP = {
       measurement.observedConfirmationMs = Math.round(performance.now() - submissionClock);
       saveMeasurement();
       this.status('Transaksi berhasil di blok ' + receipt.blockNumber + '.', receipt.hash);
-      return {type: {register:'REGISTERED',propose:'PROPOSED',accept:'ACCEPTED',dispute:'DISPUTED',cancel:'CANCELLED',vote:'VOTED'}[args.action], batchId: args.id, txId: receipt.hash};
+      return {type: {register:'REGISTERED',propose:'PROPOSED',accept:'ACCEPTED',dispute:'DISPUTED',cancel:'CANCELLED',finalVote:'VOTED',inspect:'FINAL_PENDING',inspect:'FINAL_PENDING'}[args.action], batchId: args.id, txId: receipt.hash};
     } catch (error) {
       measurement.status = tx ? (receipt?.status === 0 ? 'FAILED' : 'STATUS_UNCERTAIN') : (error.code === 4001 || error.code === 'ACTION_REJECTED' ? 'WALLET_REJECTED' : 'PRECHECK_REJECTED');
       measurement.error = this.error(error);

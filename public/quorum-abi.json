@@ -64,15 +64,15 @@
       },
       {
         "indexed": true,
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
+        "internalType": "address",
+        "name": "validator",
+        "type": "address"
       },
       {
-        "indexed": true,
-        "internalType": "address",
-        "name": "sender",
-        "type": "address"
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "historyHash",
+        "type": "bytes32"
       },
       {
         "indexed": false,
@@ -81,7 +81,112 @@
         "type": "uint256"
       }
     ],
-    "name": "QuorumApproved",
+    "name": "FinalBatchRejected",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "batchKey",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "validator",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "historyHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "version",
+        "type": "uint256"
+      }
+    ],
+    "name": "FinalBatchVerified",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "batchKey",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "recipient",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "historyHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "version",
+        "type": "uint256"
+      }
+    ],
+    "name": "FinalReviewOpened",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "batchKey",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "validator",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "approve",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "historyHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "version",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "reason",
+        "type": "string"
+      }
+    ],
+    "name": "FinalVoteCast",
     "type": "event"
   },
   {
@@ -95,7 +200,7 @@
       },
       {
         "indexed": false,
-        "internalType": "enum JejakPanganQuorum.Role",
+        "internalType": "enum JejakPanganFinalValidation.Role",
         "name": "role",
         "type": "uint8"
       }
@@ -200,7 +305,7 @@
       },
       {
         "indexed": false,
-        "internalType": "enum JejakPanganQuorum.DisputeReason",
+        "internalType": "enum JejakPanganFinalValidation.DisputeReason",
         "name": "reason",
         "type": "uint8"
       },
@@ -249,7 +354,7 @@
       },
       {
         "indexed": false,
-        "internalType": "enum JejakPanganQuorum.Condition",
+        "internalType": "enum JejakPanganFinalValidation.Condition",
         "name": "condition",
         "type": "uint8"
       },
@@ -273,80 +378,6 @@
       }
     ],
     "name": "TransferProposed",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "bytes32",
-        "name": "batchKey",
-        "type": "bytes32"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "sender",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "version",
-        "type": "uint256"
-      }
-    ],
-    "name": "TransferRejected",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "bytes32",
-        "name": "batchKey",
-        "type": "bytes32"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "validator",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "approve",
-        "type": "bool"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "version",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "string",
-        "name": "reason",
-        "type": "string"
-      }
-    ],
-    "name": "VoteCast",
     "type": "event"
   },
   {
@@ -393,7 +424,7 @@
         "type": "bytes32"
       },
       {
-        "internalType": "enum JejakPanganQuorum.Condition",
+        "internalType": "enum JejakPanganFinalValidation.Condition",
         "name": "verifiedCondition",
         "type": "uint8"
       },
@@ -429,7 +460,7 @@
         "type": "address"
       },
       {
-        "internalType": "enum JejakPanganQuorum.Role",
+        "internalType": "enum JejakPanganFinalValidation.Role",
         "name": "role",
         "type": "uint8"
       }
@@ -521,7 +552,7 @@
         "type": "uint256"
       },
       {
-        "internalType": "enum JejakPanganQuorum.DisputeReason",
+        "internalType": "enum JejakPanganFinalValidation.DisputeReason",
         "name": "reason",
         "type": "uint8"
       }
@@ -529,6 +560,120 @@
     "name": "disputeTransfer",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "finalVoteReasons",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "finalVotes",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "batchId",
+        "type": "string"
+      }
+    ],
+    "name": "getAcceptedTransfers",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "proposalId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "from",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "to",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "quantityKg",
+            "type": "uint256"
+          },
+          {
+            "internalType": "enum JejakPanganFinalValidation.Condition",
+            "name": "condition",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "evidenceHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "location",
+            "type": "string"
+          },
+          {
+            "internalType": "uint256",
+            "name": "occurredAt",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "acceptedAt",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct JejakPanganFinalValidation.AcceptedTransfer[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -589,9 +734,108 @@
             "type": "uint256"
           }
         ],
-        "internalType": "struct JejakPanganQuorum.Batch",
+        "internalType": "struct JejakPanganFinalValidation.Batch",
         "name": "",
         "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "batchId",
+        "type": "string"
+      }
+    ],
+    "name": "getFinalReview",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bool",
+            "name": "exists",
+            "type": "bool"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "historyHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "batchVersion",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint8",
+            "name": "approvals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "rejections",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum JejakPanganFinalValidation.FinalDecision",
+            "name": "decision",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint256",
+            "name": "proposalId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "inspectedAt",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct JejakPanganFinalValidation.FinalReview",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "batchId",
+        "type": "string"
+      }
+    ],
+    "name": "getFinalVotes",
+    "outputs": [
+      {
+        "internalType": "uint8[7]",
+        "name": "result",
+        "type": "uint8[7]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "batchId",
+        "type": "string"
+      }
+    ],
+    "name": "getHistoryHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
       }
     ],
     "stateMutability": "view",
@@ -635,7 +879,7 @@
             "type": "uint256"
           },
           {
-            "internalType": "enum JejakPanganQuorum.Condition",
+            "internalType": "enum JejakPanganFinalValidation.Condition",
             "name": "condition",
             "type": "uint8"
           },
@@ -655,88 +899,7 @@
             "type": "uint256"
           }
         ],
-        "internalType": "struct JejakPanganQuorum.Transfer",
-        "name": "",
-        "type": "tuple"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
-      }
-    ],
-    "name": "getReview",
-    "outputs": [
-      {
-        "components": [
-          {
-            "internalType": "bool",
-            "name": "exists",
-            "type": "bool"
-          },
-          {
-            "internalType": "string",
-            "name": "batchId",
-            "type": "string"
-          },
-          {
-            "internalType": "address",
-            "name": "from",
-            "type": "address"
-          },
-          {
-            "internalType": "address",
-            "name": "to",
-            "type": "address"
-          },
-          {
-            "internalType": "bytes32",
-            "name": "evidenceHash",
-            "type": "bytes32"
-          },
-          {
-            "internalType": "uint256",
-            "name": "quantityKg",
-            "type": "uint256"
-          },
-          {
-            "internalType": "enum JejakPanganQuorum.Condition",
-            "name": "condition",
-            "type": "uint8"
-          },
-          {
-            "internalType": "string",
-            "name": "location",
-            "type": "string"
-          },
-          {
-            "internalType": "uint256",
-            "name": "occurredAt",
-            "type": "uint256"
-          },
-          {
-            "internalType": "uint8",
-            "name": "approvals",
-            "type": "uint8"
-          },
-          {
-            "internalType": "uint8",
-            "name": "rejections",
-            "type": "uint8"
-          },
-          {
-            "internalType": "enum JejakPanganQuorum.ReviewDecision",
-            "name": "decision",
-            "type": "uint8"
-          }
-        ],
-        "internalType": "struct JejakPanganQuorum.Review",
+        "internalType": "struct JejakPanganFinalValidation.Transfer",
         "name": "",
         "type": "tuple"
       }
@@ -760,25 +923,6 @@
   {
     "inputs": [
       {
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
-      }
-    ],
-    "name": "getVotes",
-    "outputs": [
-      {
-        "internalType": "uint8[7]",
-        "name": "result",
-        "type": "uint8[7]"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
         "internalType": "string",
         "name": "text",
         "type": "string"
@@ -793,6 +937,39 @@
       }
     ],
     "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "batchId",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "proposalId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "verifiedEvidenceHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "enum JejakPanganFinalValidation.Condition",
+        "name": "verifiedCondition",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint256",
+        "name": "verifiedQuantityKg",
+        "type": "uint256"
+      }
+    ],
+    "name": "inspectRetailDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -826,7 +1003,7 @@
         "type": "uint256"
       },
       {
-        "internalType": "enum JejakPanganQuorum.Condition",
+        "internalType": "enum JejakPanganFinalValidation.Condition",
         "name": "condition",
         "type": "uint8"
       },
@@ -913,7 +1090,7 @@
     "name": "roles",
     "outputs": [
       {
-        "internalType": "enum JejakPanganQuorum.Role",
+        "internalType": "enum JejakPanganFinalValidation.Role",
         "name": "",
         "type": "uint8"
       }
@@ -943,33 +1120,9 @@
   {
     "inputs": [
       {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "voteReasons",
-    "outputs": [
-      {
         "internalType": "string",
-        "name": "",
+        "name": "batchId",
         "type": "string"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "proposalId",
-        "type": "uint256"
       },
       {
         "internalType": "bool",
@@ -978,7 +1131,7 @@
       },
       {
         "internalType": "bytes32",
-        "name": "verifiedEvidenceHash",
+        "name": "verifiedHistoryHash",
         "type": "bytes32"
       },
       {
@@ -987,33 +1140,9 @@
         "type": "string"
       }
     ],
-    "name": "voteTransfer",
+    "name": "voteFinalBatch",
     "outputs": [],
     "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "votes",
-    "outputs": [
-      {
-        "internalType": "uint8",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
     "type": "function"
   }
 ]

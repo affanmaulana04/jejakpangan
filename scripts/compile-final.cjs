@@ -1,0 +1,6 @@
+const fs=require('node:fs'),path=require('node:path'),solc=require('solc');
+const root=path.join(__dirname,'..');
+function input(evmVersion='cancun') {return {language:'Solidity',sources:{'JejakPanganFinalValidation.sol':{content:fs.readFileSync(path.join(root,'contracts/JejakPanganFinalValidation.sol'),'utf8')}},settings:{optimizer:{enabled:true,runs:200},evmVersion,outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}};}
+function compile(evmVersion='cancun') {const out=JSON.parse(solc.compile(JSON.stringify(input(evmVersion))));const errors=(out.errors||[]).filter(e=>e.severity==='error');if(errors.length)throw Error(errors.map(e=>e.formattedMessage).join('\n'));return out.contracts['JejakPanganFinalValidation.sol'].JejakPanganFinalValidation;}
+module.exports={compile,input};
+if(require.main===module){const build=compile();fs.writeFileSync(path.join(root,'public/quorum-abi.json'),JSON.stringify(build.abi,null,2));fs.writeFileSync(path.join(root,'contracts/final-compiler-input.json'),JSON.stringify(input(),null,2));fs.writeFileSync(path.join(root,'contracts/final-build.json'),JSON.stringify(build));console.log(JSON.stringify({compiler:solc.version(),creationBytes:build.evm.bytecode.object.length/2,runtimeBytes:build.evm.deployedBytecode.object.length/2}));}

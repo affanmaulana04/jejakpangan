@@ -1,7 +1,7 @@
 'use strict';
 // Actual observations only. Passwords, original documents and private keys are never recorded.
 const JPMetrics = {
-  key:'jejakpangan:sepolia:0xd5cdf8410f8b954e997ec2c165ee7ed114145df7:measurements:v1',
+  get key(){return 'jejakpangan:sepolia:'+(typeof JP_CONFIG!=='undefined'&&JP_CONFIG.address?JP_CONFIG.address.toLowerCase():'unconfigured')+':pre-retail-v3:measurements';},
   memory:[],
   read() {
     try {const data=JSON.parse(localStorage.getItem(this.key)||'[]');return Array.isArray(data)?data:[];}
@@ -14,7 +14,7 @@ const JPMetrics = {
   },
   clear() {this.memory=[];try{localStorage.removeItem(this.key);}catch{}},
   csv() {
-    const columns=['chainId','contract','action','batchId','wallet','status','txHash','blockNumber','gasUsed','gasPriceWei','feeEth','evidenceHash','evidenceFile','approvalRequestedAt','submittedAt','receiptObservedAt','observedConfirmationMs','error'];
+    const columns=['chainId','contract','action','batchId','wallet','status','txHash','blockNumber','gasUsed','gasPriceWei','feeEth','evidenceHash','historyHash','evidenceFile','approvalRequestedAt','submittedAt','receiptObservedAt','observedConfirmationMs','error'];
     const cell=value=>{let s=String(value??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
     return [columns,...this.read().map(row=>columns.map(name=>row[name]))].map(row=>row.map(cell).join(',')).join('\r\n');
   },

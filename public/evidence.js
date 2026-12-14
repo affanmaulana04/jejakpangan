@@ -93,7 +93,7 @@ const JPEvidence = {
         } catch(error){q('#proofStatus').textContent=error.message;form.preparedProof=null;q('#preparedProofHash').value='';}
         finally{button.disabled=false;}
       });
-    } else if(type==='accept') {
+    } else if(['accept','inspect'].includes(type)) {
       const invalidate=()=>{form.verifiedProof=null;q('#downloadOriginalProof').classList.add('hidden');q('#receivedProofStatus').textContent='Berkas berubah. Verifikasi kembali.';};
       q('#receivedProofFile').addEventListener('change',invalidate);q('#receivedProofPassword').addEventListener('input',invalidate);
       q('#verifyProof').addEventListener('click',async()=>{
@@ -121,7 +121,7 @@ const JPEvidence = {
       if(!proof||proof.batchId!==id||proof.purpose!==type) throw new Error('Klik Enkripsi & unduh bukti terlebih dahulu, lalu simpan berkas .jpb.');
       return proof.hash;
     }
-    if(type==='accept') {
+    if(['accept','inspect'].includes(type)) {
       const proof=form.verifiedProof;
       if(!proof||proof.batchId!==id) throw new Error('Cocokkan hash dan buka berkas bukti dari pengirim terlebih dahulu.');
       if(proof.hash!==form.querySelector('[name="evidenceHash"]').value) throw new Error('EVIDENCE_MISMATCH: hash penerimaan berubah setelah verifikasi.');

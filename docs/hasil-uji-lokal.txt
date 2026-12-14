@@ -1,0 +1,59 @@
+✔ selects a permitted non-first account, checks on-chain role, and remembers it (10.6857ms)
+✔ unauthorized account does not replace the active signer (4.3702ms)
+✔ role mismatch, wrong network, and a pending transaction block selection (5.9135ms)
+✔ an obsolete asynchronous role response cannot override the latest selection (12.9898ms)
+✔ account reorder preserves a selected authorized actor; revoked access clears it (4.7493ms)
+✔ network change invalidates provider and signer (3.0654ms)
+✔ account setup requests eth_accounts permission and propagates rejection without sending (5.3203ms)
+✔ transaction requests the UI-selected signer, not the first exposed account (7.6816ms)
+✔ registration submits encrypted-file digest, converts time, preflights then confirms receipt (9.1778ms)
+✔ final voting sends batch ID and full-history digest and records a separate historyHash metric (5.572ms)
+✔ proposal uses recipient address, captured version, condition and hash (7.8283ms)
+✔ accept, dispute and cancel preserve the captured proposal ID (14.9276ms)
+✔ stale proposal never sends a transaction (3.5953ms)
+✔ preflight rejection never sends a gas-consuming transaction (3.2913ms)
+✔ wrong chain and changed account are blocked (5.9262ms)
+✔ concurrent send and failed receipts are not reported as success (4.3903ms)
+✔ snapshot decodes actual ABI event format, versions, addresses and pending state (36.6193ms)
+✔ measurements use actual receipt gas and distinguish confirmation observation from finality (6.2897ms)
+✔ failed mined receipt is recorded as failed with gas, never as uncertain success (4.6526ms)
+✔ encrypts an original file with authenticated encryption and preserves SHA-256 of package (485.9927ms)
+✔ same plaintext gets fresh salt/IV and a different package hash (260.4015ms)
+✔ wrong password and modified ciphertext cannot decrypt (502.3307ms)
+✔ weak passwords, oversized inputs and unrecognized formats are rejected (1.6946ms)
+This version of µWS is not compatible with your Node.js build:
+
+Error: Cannot find module '../binaries/uws_win32_x64_137.node'
+Require stack:
+- [project-workspace]\work\quorum\test-runtime\node_modules\ganache\node_modules\@trufflesuite\uws-js-unofficial\src\uws.js
+- [project-workspace]\work\quorum\test-runtime\node_modules\ganache\dist\node\core.js
+- [project-workspace]\work\final-validation\JejakPangan\tests\final-contract.test.cjs
+Falling back to a NodeJS implementation; performance may be degraded.
+
+
+▶ pre-retail final committee gate and complete business lifecycle
+  ✔ constructor requires seven unique nonzero members (337.5568ms)
+  ✔ Logistik and Distributor accept without any committee vote; no premature final review (2619.6203ms)
+  ✔ only target Peritel can inspect; wrong document, condition and quantity fail; inspection does not accept (3641.5043ms)
+  ✔ four approvals block final acceptance, five open it; only Peritel completes custody transfer (5573.848ms)
+  ✔ three rejections block retail receipt and preserve distributor custody and past handoffs (4024.9049ms)
+  ✔ nonmember, duplicate, wrong digest, missing or long rejection reason fail (3368.6225ms)
+  ✔ closed quorum rejects further votes; four yes and three no cannot unlock acceptance (4837.7524ms)
+  ✔ cancelling or disputing a final proposal invalidates review; retry resets votes and binds a new proposal (5579.1822ms)
+  ✔ browser recomputes inspection digest from two accepted handoffs and final pending proposal (3364.5923ms)
+  ✔ business roles, expected version, quantity and custody remain enforced (1124.7912ms)
+✔ pre-retail final committee gate and complete business lifecycle (39578.1168ms)
+✔ complete final review verifies all four packages and binds approval to the full-history hash (1868.9972ms)
+✔ missing evidence clears earlier verification and cannot authorize a final approval (1554.3748ms)
+✔ wrong passwords fail, individual package passwords work (2494.7765ms)
+✔ a matching byte hash with wrong batch metadata or proof purpose is rejected (1292.308ms)
+✔ changing account during verification cannot reuse another account proof authorization (1752.1285ms)
+✔ legacy per-transfer contract is explicitly refused; final-validation contract can connect (16.6219ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40958.3698

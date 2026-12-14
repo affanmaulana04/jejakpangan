@@ -1,0 +1,17 @@
+{
+  "name": "jejakpangan-final-validation",
+  "version": "4.1.0",
+  "private": true,
+  "description": "Vercel frontend and Sepolia contract; final quorum after retail inspection, before final receipt.",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "compile": "node scripts/compile-final.cjs"
+  },
+  "devDependencies": {
+    "solc": "0.8.34",
+    "ganache": "7.9.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

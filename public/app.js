@@ -12,7 +12,7 @@ const ORGS = {
   Org5MSP:{name:'Auditor Independen',short:'Auditor',role:'AUDITOR',icon:'shield'},
 };
 const NEXT = {Org1MSP:'Org2MSP',Org2MSP:'Org3MSP',Org3MSP:'Org4MSP'};
-const EVENT_NAME = {REGISTERED:'Registrasi batch',PROPOSED:'Pengajuan serah-terima',ACCEPTED:'Serah-terima diterima',DISPUTED:'Sengketa barang',CANCELLED:'Pengajuan dibatalkan',VOTED:'Suara pemeriksa',VALIDATED:'Quorum tercapai',REJECTED:'Ditolak komite'};
+const EVENT_NAME = {REGISTERED:'Registrasi batch',PROPOSED:'Pengajuan serah-terima',ACCEPTED:'Serah-terima diterima',DISPUTED:'Sengketa barang',CANCELLED:'Pengajuan dibatalkan',FINAL_PENDING:'Menunggu validasi akhir',VOTED:'Suara validasi akhir',VALIDATED:'Terverifikasi komite',REJECTED:'Validasi akhir ditolak'};
 const EVENT_ICON = {REGISTERED:'leaf',PROPOSED:'truck',ACCEPTED:'check',DISPUTED:'alert',CANCELLED:'x'};
 let state = JP.empty();
 let org = 'Org1MSP';
@@ -33,8 +33,19 @@ function roleName(id) {return ORGS[id]?.role || id;}
 function getBatch(id) {return state.batches.find(b=>b.id===id);}
 function getEvents(id) {return state.events.filter(e=>!id||e.batchId===id).sort((a,b)=>b.submittedAt.localeCompare(a.submittedAt)||b.version-a.version);}
 function statusFor(b) {
-  if(b.pending)return {name:'Menunggu persetujuan',cls:'badge-amber'};
-  if(b.custodian==='Org4MSP')return {name:'Tiba di peritel',cls:'badge-green'};
+  if(b.pending){
+    if(b.pending.to==='Org4MSP'&&b.finalReview?.exists){
+      if(b.finalReview.decision===1)return {name:'Siap diterima final',cls:'badge-green'};
+      if(b.finalReview.decision===2)return {name:'Penerimaan final diblokir',cls:'badge-red'};
+      return {name:'Menunggu validasi akhir',cls:'badge-amber'};
+    }
+    return {name:b.pending.to==='Org4MSP'?'Menunggu inspeksi Peritel':'Menunggu penerimaan',cls:'badge-amber'};
+  }
+  if(b.custodian==='Org4MSP'){
+    if(b.finalReview?.decision===1)return {name:'Diterima final · terverifikasi',cls:'badge-green'};
+    if(b.finalReview?.decision===2)return {name:'Validasi akhir ditolak',cls:'badge-red'};
+    return {name:'Diterima Peritel',cls:'badge-green'};
+  }
   if(getEvents(b.id)[0]?.type==='DISPUTED')return {name:'Perlu tindak lanjut',cls:'badge-red'};
   if(b.custodian==='Org1MSP')return {name:'Di koperasi',cls:'badge-gray'};
   return {name:'Dalam distribusi',cls:'badge-blue'};
@@ -196,9 +207,7 @@ function renderTransfers(){
   $('#pendingCards').innerHTML=pending.length?pending.map(b=>{
     const sender=b.pending.fromAddress.toLowerCase()===JP.account.toLowerCase();
     const recipient=b.pending.toAddress.toLowerCase()===JP.account.toLowerCase();
-    const review=state.reviews?.find(r=>r.id===b.pending.id);
-    const canAccept=!JP.quorum||review?.decision===1;
-    return `<div class="pending-card"><div class="pending-info"><div class="pending-symbol">${icon('truck')}</div><div><h4>${esc(b.id)} <span>· ${esc(b.product)}</span></h4><p>${esc(orgShort(b.pending.from))} → ${esc(orgShort(b.pending.to))} · ${fmt(b.quantityKg)} kg</p><small>Proposal #${esc(b.pending.id)} · ${esc(b.pending.location)}</small></div></div><div class="pending-cta">${sender?`<button class="btn btn-ghost" data-action="open-cancel" data-id="${esc(b.id)}">Batalkan</button>`:''}${recipient?`<button class="btn btn-ghost" data-action="open-dispute" data-id="${esc(b.id)}">Sengketa</button>${canAccept?`<button class="btn btn-green" data-action="open-accept" data-id="${esc(b.id)}">Periksa & terima ↗</button>`:`<button class="btn btn-green" data-page="quorum">Menunggu komite ${review?.approvals||0}/5 ↗</button>`}`:`<button class="btn btn-green" data-select-actor="${esc(b.pending.to)}" data-select-address="${esc(b.pending.toAddress)}">Lanjut sebagai ${esc(orgShort(b.pending.to))} ↗</button>`}</div></div>`;
+    return `<div class="pending-card"><div class="pending-info"><div class="pending-symbol">${icon('truck')}</div><div><h4>${esc(b.id)} <span>· ${esc(b.product)}</span></h4><p>${esc(orgShort(b.pending.from))} → ${esc(orgShort(b.pending.to))} · ${fmt(b.quantityKg)} kg</p><small>Proposal #${esc(b.pending.id)} · ${esc(b.pending.location)}</small></div></div><div class="pending-cta">${sender?`<button class="btn btn-ghost" data-action="open-cancel" data-id="${esc(b.id)}">Batalkan</button>`:''}${recipient?`<button class="btn btn-ghost" data-action="open-dispute" data-id="${esc(b.id)}">Sengketa</button>${b.pending.to==='Org4MSP'?(b.finalReview?.decision===1?`<button class="btn btn-green" data-action="open-accept" data-id="${esc(b.id)}">Terima final ↗</button>`:b.finalReview?.exists?`<button class="btn btn-ghost" data-page="quorum">${b.finalReview.decision===2?'Validasi ditolak':'Lihat validasi akhir'}</button>`:`<button class="btn btn-green" data-action="open-inspect" data-id="${esc(b.id)}">Periksa kedatangan ↗</button>`):`<button class="btn btn-green" data-action="open-accept" data-id="${esc(b.id)}">Periksa & terima ↗</button>`}`:`<button class="btn btn-green" data-select-actor="${esc(b.pending.to)}" data-select-address="${esc(b.pending.toAddress)}">Lanjut sebagai ${esc(orgShort(b.pending.to))} ↗</button>`}</div></div>`;
   }).join(''):'<div class="empty-area"><h4>Belum ada pengiriman yang menunggu</h4><p>Ajukan transfer dari batch siap dikirim di bawah. Setelah itu penerima bisa memeriksa dan menerima.</p></div>';
   const ready=state.batches.filter(b=>!b.pending&&NEXT[b.custodian]);
   $('#readyTransfers').innerHTML=ready.map(b=>{
@@ -223,7 +232,7 @@ function setPage(next){
   if(!['dashboard','batches','transfers','trace','network','security','docs','quorum'].includes(next))return;
   page=next;$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));
   $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
-  const labels={dashboard:'Ringkasan',batches:'Batch Pangan',transfers:'Serah Terima',trace:'Riwayat batch',network:'Jaringan',security:'Cek koneksi',docs:'Panduan & bukti',quorum:'Komite 7 organisasi'};
+  const labels={dashboard:'Ringkasan',batches:'Batch Pangan',transfers:'Serah Terima',trace:'Riwayat batch',network:'Jaringan',security:'Cek koneksi',docs:'Panduan & bukti',quorum:'Validasi akhir'};
   $('#crumbPage').textContent=labels[page];window.scrollTo({top:0,behavior:'instant'});$('#sidebar').classList.remove('open');
   if(page==='trace')renderTrace();if(page==='docs')renderMetrics();
 }
@@ -240,9 +249,8 @@ function formTextArea(name,label,value=''){return `<div class="field full"><labe
 function modalRender(type,id){
   if (!JP.account) { showToast('Hubungkan MetaMask dan pilih aktor terlebih dahulu.', true); return; }
   if(isLoading||isSelectingActor||JP.pending||isBusy){showToast('Tunggu proses aktif selesai.',true);return;}
-  if(type==='accept'&&JP.quorum&&state.reviews?.find(r=>r.id===getBatch(id)?.pending?.id)?.decision!==1){showToast('Pengajuan perlu 5 persetujuan komite sebelum diterima.',true);setPage('quorum');return;}
   if(type==='register'&&JP.role!==1){showToast('Pilih kartu Koperasi untuk registrasi batch.',true);return;}
-  const titles={register:['REGISTER NEW BATCH','Registrasi batch sayuran'],propose:['INITIATE HANDOVER','Ajukan serah-terima'],accept:['VERIFY HANDOVER','Konfirmasi penerimaan'],dispute:['RAISE DISPUTE','Catat sengketa'],cancel:['CANCEL REQUEST','Batalkan pengiriman']};
+  const titles={inspect:['RETAIL ARRIVAL INSPECTION','Periksa kedatangan di Peritel'],register:['REGISTER NEW BATCH','Registrasi batch sayuran'],propose:['INITIATE HANDOVER','Ajukan serah-terima'],accept:['VERIFY HANDOVER','Konfirmasi penerimaan'],dispute:['RAISE DISPUTE','Catat sengketa'],cancel:['CANCEL REQUEST','Batalkan pengiriman']};
   $('#modalEyebrow').textContent=titles[type][0];$('#modalTitle').textContent=titles[type][1];
   const b=getBatch(id);const now=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
   let content='';
@@ -252,15 +260,15 @@ function modalRender(type,id){
     const elig=state.batches.filter(b=>b.custodianAddress?.toLowerCase()===JP.account.toLowerCase()&&!b.pending&&NEXT[org]);
     if(!elig.length)content=`<div class="context-box">Tidak ada batch yang dapat dikirim oleh <b>${esc(orgShort(org))}</b>. Pilih peran yang sedang memegang batch, misalnya Koperasi, lalu coba lagi.</div>`;
     else content=`<div class="context-box">Tahap alur: <b>${esc(orgShort(org))}</b> → <b>${esc(orgShort(NEXT[org]))}</b>. Hanya pemegang sah yang dapat mengajukan.</div><div class="form-grid">${formSelect('id','Batch yang dikirim',elig.map(b=>({value:b.id,label:`${b.id} • ${b.product} • ${b.quantityKg} kg`})),id&&elig.some(b=>b.id===id)?id:elig[0].id)}${formField('recipient','Alamat wallet penerima',JP_CONFIG.wallets[NEXT[org]]||'','text','pattern="0x[0-9a-fA-F]{40}"','Wallet penerima harus memiliki peran tahap berikutnya pada contract.')}${formSelect('condition','Kondisi barang',[{value:'GOOD',label:'GOOD — sesuai'},{value:'DAMAGED',label:'DAMAGED — rusak'}])}${formField('location','Lokasi serah-terima','GUDANG-BOGOR')}${JPEvidence.senderFields()}${formField('occurredAt','Waktu kejadian (lokal)',now,'datetime-local')}</div>`;
-  } else if(type==='accept'){
+  } else if(type==='accept'||type==='inspect'){
     if(!b?.pending)return '';
     const p=b.pending;
-    content=`<div class="context-box"><strong>${esc(b.id)}</strong> · ${esc(b.product)}<br>Pengirim: <b>${esc(orgShort(p.from))}</b> · Penerima terdaftar: <b>${esc(orgShort(p.to))}</b><br>Peran aktif saat ini: <b>${esc(orgShort(org))}</b>.</div><div class="form-grid">${JPEvidence.receiverFields()}${formField('evidenceHash','Hash bukti yang diverifikasi',p.evidenceHash,'text','readonly maxlength="66"','Hash dihitung ulang dari berkas .jpb, bukan tanda tangan digital.')}${formSelect('condition','Kondisi hasil inspeksi',[{value:'GOOD',label:'GOOD'},{value:'DAMAGED',label:'DAMAGED'}],p.condition)}${formField('quantityKg','Jumlah diterima (kg)',String(p.quantityKg),'number','min="1" max="100000"')}</div><div class="context-box" style="margin-top:18px">Klik konfirmasi hanya setelah bukti, kondisi dan jumlah sesuai. Pilih berkas .jpb dari pengirim, cocokkan hash, buka dan periksa dokumennya. Pemeriksaan fisik tetap tanggung jawab penerima.</div>`;
+    content=`<div class="context-box"><strong>${esc(b.id)}</strong> · ${esc(b.product)}<br>Pengirim: <b>${esc(orgShort(p.from))}</b> · Penerima terdaftar: <b>${esc(orgShort(p.to))}</b><br>Peran aktif saat ini: <b>${esc(orgShort(org))}</b>.</div><div class="form-grid">${JPEvidence.receiverFields()}${formField('evidenceHash','Hash bukti yang diverifikasi',p.evidenceHash,'text','readonly maxlength="66"','Hash dihitung ulang dari berkas .jpb, bukan tanda tangan digital.')}${formSelect('condition','Kondisi hasil inspeksi',[{value:'GOOD',label:'GOOD'},{value:'DAMAGED',label:'DAMAGED'}],p.condition)}${formField('quantityKg',type==='inspect'?'Jumlah diperiksa (kg)':'Jumlah diterima (kg)',String(p.quantityKg),'number','min="1" max="100000"')}</div><div class="context-box" style="margin-top:18px">Klik konfirmasi hanya setelah bukti, kondisi dan jumlah sesuai. Pilih berkas .jpb dari pengirim, cocokkan hash, buka dan periksa dokumennya. Pemeriksaan fisik tetap tanggung jawab penerima.</div>`;
   } else if(type==='dispute'){
     if(!b?.pending)return '';
     content=`<div class="context-box">Penerima yang dituju adalah <b>${esc(orgShort(b.pending.to))}</b>. Sengketa dicatat sebagai event baru dan pemegang batch tidak berubah.</div><div class="form-grid">${formSelect('reason','Alasan sengketa',[{value:'DAMAGED',label:'DAMAGED — barang rusak'},{value:'QTY_MISMATCH',label:'QTY_MISMATCH — jumlah tidak sesuai'},{value:'EVIDENCE_MISMATCH',label:'EVIDENCE_MISMATCH — bukti berbeda'}])}</div>`;
   } else if(type==='cancel')content=`<div class="context-box">Membatalkan proposal ini tanpa mengganti pemegang batch. Hanya pengirim yang berhak membatalkan.</div>`;
-  $('#modalContent').innerHTML=`<form id="modalForm" class="modal-form" data-type="${esc(type)}" data-id="${esc(id||'')}">${content}<div class="modal-actions"><button type="button" class="btn btn-ghost" id="formCancel">Batal</button>${type==='propose'&&!state.batches.some(b=>b.custodianAddress?.toLowerCase()===JP.account.toLowerCase()&&!b.pending&&NEXT[org])?'':`<button type="submit" class="btn ${type==='dispute'||type==='cancel'?'btn-danger':'btn-green'}" id="formSubmit">${type==='register'?'Simpan batch':type==='propose'?'Buat proposal':type==='accept'?'Setujui transfer':type==='dispute'?'Catat sengketa':'Batalkan proposal'} ${icon('arrow')}</button>`}</div></form>`;
+  $('#modalContent').innerHTML=`<form id="modalForm" class="modal-form" data-type="${esc(type)}" data-id="${esc(id||'')}">${content}<div class="modal-actions"><button type="button" class="btn btn-ghost" id="formCancel">Batal</button>${type==='propose'&&!state.batches.some(b=>b.custodianAddress?.toLowerCase()===JP.account.toLowerCase()&&!b.pending&&NEXT[org])?'':`<button type="submit" class="btn ${type==='dispute'||type==='cancel'?'btn-danger':'btn-green'}" id="formSubmit">${type==='register'?'Simpan batch':type==='propose'?'Buat proposal':type==='inspect'?'Catat pemeriksaan kedatangan':type==='accept'?(b?.pending?.to==='Org4MSP'?'Terima final':'Setujui transfer'):type==='dispute'?'Catat sengketa':'Batalkan proposal'} ${icon('arrow')}</button>`}</div></form>`;
   $('#modalBackdrop').classList.remove('hidden');
   const activeForm = $('#modalForm');
   if (type !== 'propose' || activeForm.querySelector('[name="id"]')) JPEvidence.bind(activeForm,type,b);
@@ -326,7 +334,7 @@ function tourOpen() {
   $('#tourBackdrop').classList.remove('hidden');
   $('#tourTitle').textContent = 'Urutan demo melalui MetaMask';
   $('#tourDescription').textContent = 'Setiap transaksi harus disetujui wallet aktor yang berhak.';
-  $('#tourBody').innerHTML = '<ol><li>Hubungkan akun demo sekali, lalu pilih kartu Koperasi di UI.</li><li>Registrasi batch dan tunggu transaksi berhasil.</li><li>Di Serah Terima, ajukan pengiriman ke Logistik.</li><li>Klik kartu Logistik di UI; wallet penandatangan mengikuti aktor tersebut.</li><li>Jika kontrak quorum aktif, buka Komite dan kumpulkan 5 suara setuju dari 7 pemeriksa.</li><li>Penerima memeriksa bukti, jumlah dan kondisi, lalu mengonfirmasi penerimaan.</li><li>Ulangi dari Logistik ke Distributor, lalu Peritel.</li><li>Buka Riwayat Batch untuk bukti transaksi di explorer.</li></ol><p>Akun Logistik, Distributor, dan Peritel memerlukan saldo SepoliaETH masing-masing untuk membayar gas.</p>';
+  $('#tourBody').innerHTML = '<ol><li>Hubungkan akun demo sekali, lalu pilih kartu Koperasi di UI.</li><li>Registrasi batch dan tunggu transaksi berhasil.</li><li>Di Serah Terima, ajukan pengiriman ke Logistik.</li><li>Klik kartu Logistik di UI; wallet penandatangan mengikuti aktor tersebut.</li><li>Penerima memeriksa bukti, jumlah dan kondisi, lalu mengonfirmasi penerimaan.</li><li>Ulangi dari Logistik ke Distributor, lalu ajukan pengiriman ke Peritel. Dua penerimaan awal tidak memerlukan voting.</li><li>Di Peritel, klik Periksa kedatangan. Lalu buka Validasi akhir, periksa semua bukti dan kumpulkan lima suara. Kembali ke Serah terima untuk Terima final.</li><li>Buka Riwayat Batch untuk bukti transaksi di explorer.</li></ol><p>Akun Logistik, Distributor, dan Peritel memerlukan saldo SepoliaETH masing-masing untuk membayar gas.</p>';
   $('#tourNext').textContent = 'Buka Batch Pangan';
   $('#tourBack').style.visibility = 'hidden';
 }
@@ -348,6 +356,7 @@ function attachEvents(){
       if(a==='open-register')modalRender('register');
       else if(a==='open-propose')modalRender('propose',action.dataset.id);
       else if(a==='open-accept')modalRender('accept',action.dataset.id);
+    else if(a==='open-inspect')modalRender('inspect',action.dataset.id);
       else if(a==='open-dispute')modalRender('dispute',action.dataset.id);
       else if(a==='open-cancel')modalRender('cancel',action.dataset.id);
     }
